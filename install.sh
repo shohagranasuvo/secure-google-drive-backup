@@ -2,6 +2,7 @@
 # ==============================================================================
 # One-Command Installer for Secure Google Drive Backup
 # Installs:
+#   - ~/.local/bin/secure-backup-gui (Graphical Control Center App)
 #   - ~/.local/bin/secure-backup-mount
 #   - ~/.local/bin/secure-backup-unmount
 #   - ~/.local/bin/secure-backup-upload-selected
@@ -9,6 +10,7 @@
 #   - ~/.config/systemd/user/secure-backup-mount.service
 #   - ~/.local/share/applications/secure-backup.desktop
 #   - ~/.local/share/applications/secure-backup-disconnect.desktop
+#   - ~/Desktop/Secure-Backup.desktop
 # ==============================================================================
 
 set -euo pipefail
@@ -31,6 +33,7 @@ mkdir -p "$HOME/SecureBackup"
 chmod +x "$REPO_DIR/backup-complete-pc.sh"
 chmod +x "$REPO_DIR/mcp-server/secure_backup_mcp.py"
 
+install -m 755 "$REPO_DIR/scripts/secure-backup-gui" "$HOME/.local/bin/secure-backup-gui"
 install -m 755 "$REPO_DIR/scripts/secure-backup-mount" "$HOME/.local/bin/secure-backup-mount"
 install -m 755 "$REPO_DIR/scripts/secure-backup-unmount" "$HOME/.local/bin/secure-backup-unmount"
 install -m 755 "$REPO_DIR/scripts/secure-backup-upload-selected" "$HOME/.local/bin/secure-backup-upload-selected"
@@ -41,12 +44,21 @@ cat > "$HOME/.local/share/applications/secure-backup.desktop" <<EOF
 [Desktop Entry]
 Type=Application
 Name=Secure Backup
-Comment=Mount encrypted Google Drive backup (Read/Write Auto-Upload)
-Exec=$HOME/.local/bin/secure-backup-mount
-Icon=folder-remote
+GenericName=Encrypted Google Drive Backup Control Center
+Comment=Open SecureBackup folder, upload files/folders to exact paths, run Full PC Backup, or check cloud storage quota
+Exec=$HOME/.local/bin/secure-backup-gui
+Icon=drive-multidisk
 Terminal=false
-Categories=Utility;Archiving;
+Categories=Utility;Archiving;System;
+Keywords=backup;google;drive;rclone;encrypt;cloud;
+StartupNotify=true
 EOF
+
+if [ -d "$HOME/Desktop" ]; then
+    cp -f "$HOME/.local/share/applications/secure-backup.desktop" "$HOME/Desktop/Secure-Backup.desktop"
+    chmod +x "$HOME/Desktop/Secure-Backup.desktop"
+    gio set "$HOME/Desktop/Secure-Backup.desktop" metadata::trusted true 2>/dev/null || true
+fi
 
 cat > "$HOME/.local/share/applications/secure-backup-disconnect.desktop" <<EOF
 [Desktop Entry]
@@ -72,6 +84,7 @@ fi
 
 echo
 echo "✅ Installation complete!"
+echo "  - Desktop & Menu App    : Secure Backup Control Center ($HOME/.local/bin/secure-backup-gui)"
 echo "  - Unified backup script : $REPO_DIR/backup-complete-pc.sh"
 echo "  - Nautilus menu action  : Right-click -> Scripts -> Upload to Secure Backup"
 echo "  - Encrypted Mount Folder: $HOME/SecureBackup (Read/Write Auto-Upload)"

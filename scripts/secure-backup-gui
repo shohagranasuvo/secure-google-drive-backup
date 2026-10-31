@@ -1,0 +1,120 @@
+#!/usr/bin/env bash
+# ==============================================================================
+# Secure Backup Control Center — Graphical Desktop App
+# Provides a single GUI dashboard for all Secure Backup features so you never
+# have to remember any terminal commands.
+# ==============================================================================
+
+set -u
+
+BACKUP_SCRIPT="$HOME/secure-backup/backup-complete-pc.sh"
+MOUNT_SCRIPT="$HOME/.local/bin/secure-backup-mount"
+UNMOUNT_SCRIPT="$HOME/.local/bin/secure-backup-unmount"
+HELPER="$HOME/.local/bin/secure-backup-upload-selected"
+MOUNT_DIR="$HOME/SecureBackup"
+
+launch_in_terminal() {
+    if command -v ptyxis >/dev/null 2>&1; then
+        ptyxis --new-window -- "$@"
+    elif command -v gnome-terminal >/dev/null 2>&1; then
+        gnome-terminal -- "$@"
+    elif command -v kgx >/dev/null 2>&1; then
+        kgx -- "$@"
+    elif command -v x-terminal-emulator >/dev/null 2>&1; then
+        x-terminal-emulator -e "$@"
+    elif command -v xterm >/dev/null 2>&1; then
+        xterm -e "$@"
+    else
+        "$@"
+    fi
+}
+
+run_and_pause() {
+    local cmd=("$@")
+    launch_in_terminal bash -c '"$@"; echo; read -rp "Press Enter to close this window..."' _ "${cmd[@]}"
+}
+
+while true; do
+    if mountpoint -q "$MOUNT_DIR"; then
+        MOUNT_STATE="🟢 CONNECTED (Read/Write Auto-Upload at ~/SecureBackup)"
+    else
+        MOUNT_STATE="🔴 DISCONNECTED"
+    fi
+
+    if pgrep -f "rclone copy" >/dev/null 2>&1; then
+        SYNC_STATE="🔄 Background Upload Currently Running"
+    else
+        SYNC_STATE="✅ Idle (No active background upload)"
+    fi
+
+    CHOICE=$(zenity --list --radiolist \
+        --title="Secure Backup Control Center" \
+        --text="<b>Encrypted Google Drive Backup (Zero-Knowledge)</b>\nMount Status: $MOUNT_STATE\nSync Status:  $SYNC_STATE\n\nSelect an action below:" \
+        --column="Select" --column="ID" --column="Action" \
+        TRUE  "open"    "📂 Open SecureBackup Folder in Files (Read/Write Auto-Upload)" \
+        FALSE "files"   "📄 Upload File(s) to Exact Matching Cloud Folder" \
+        FALSE "folder"  "📁 Upload a Folder to Exact Matching Cloud Folder" \
+        FALSE "full"    "💻 Backup Complete PC (All New/Changed Files + Secret Files)" \
+        FALSE "status"  "📊 Check Status, Active Transfers & Google Drive Quota" \
+        FALSE "dryrun"  "🔍 Dry-Run Preview (See What Would Upload Without Uploading)" \
+        FALSE "mount"   "🔌 Connect / Remount ~/SecureBackup (Read/Write)" \
+        FALSE "unmount" "⏏️ Disconnect / Unmount ~/SecureBackup" \
+        --hide-column=2 \
+        --width=680 --height=430 \
+        --ok-label="Run Selected Action" \
+        --cancel-label="Close" 2>/dev/null || true)
+
+    [ -z "$CHOICE" ] && exit 0
+
+    case "$CHOICE" in
+        open)
+            if ! mountpoint -q "$MOUNT_DIR"; then
+                "$MOUNT_SCRIPT"
+            fi
+            xdg-open "$MOUNT_DIR" >/dev/null 2>&1 &
+            exit 0
+            ;;
+        files)
+            SELECTED=()
+            while IFS= read -r f; do
+                [ -n "$f" ] && SELECTED+=("$f")
+            done < <(zenity --file-selection --multiple --separator=$'\n' --title="Select File(s) to Upload to Exact Cloud Folder" 2>/dev/null || true)
+            if [ "${#SELECTED[@]}" -gt 0 ]; then
+                launch_in_terminal "$HELPER" "${SELECTED[@]}"
+                exit 0
+            fi
+            ;;
+        folder)
+            PICKED_DIR=$(zenity --file-selection --directory --title="Select Folder to Upload to Exact Cloud Folder" 2>/dev/null || true)
+            if [ -n "$PICKED_DIR" ]; then
+                launch_in_terminal "$HELPER" "$PICKED_DIR"
+                exit 0
+            fi
+            ;;
+        full)
+            launch_in_terminal "$HELPER" --full
+            exit 0
+            ;;
+        status)
+            STATUS_OUT=$("$BACKUP_SCRIPT" --status 2>&1)
+            zenity --text-info \
+                --title="Secure Backup Status & Storage Quota" \
+                --font="Monospace 10" \
+                --width=700 --height=500 \
+                --filename=<(printf '%s\n' "$STATUS_OUT") 2>/dev/null || true
+            ;;
+        dryrun)
+            run_and_pause "$BACKUP_SCRIPT" --dry-run
+            exit 0
+            ;;
+        mount)
+            "$MOUNT_SCRIPT"
+            ;;
+        unmount)
+            "$UNMOUNT_SCRIPT"
+            ;;
+        *)
+            exit 0
+            ;;
+    esac
+done
