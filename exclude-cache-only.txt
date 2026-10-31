@@ -1,0 +1,77 @@
+# ==============================================================================
+# Unified Storage-Smart Filter (Excludes OS/Caches/Build Junk, Keeps Secrets)
+# ==============================================================================
+
+# 1. Exclude the rclone FUSE mountpoint itself to prevent infinite recursion
+- /SecureBackup/**
+- SecureBackup/**
+
+# 2. Exclude temporary backup logs, SQLite index databases, and lockfiles
+- /secure-backup/*.log
+- /secure-backup/*.log.*
+- /secure-backup/*.db
+- /secure-backup/*.db-journal
+- /secure-backup/*.lock
+
+# 3. Exclude OS trash & recycle bins
+- **/$Recycle.Bin/**
+- **/$RECYCLE.BIN/**
+- **/.Trash-1000/**
+- **/.local/share/Trash/**
+- **/System Volume Information/**
+
+# 4. Exclude Windows OS / system / hibernate / swap files
+- /Windows/**
+- /Program Files/**
+- /Program Files (x86)/**
+- /ProgramData/**
+- /Recovery/**
+- /Config.Msi/**
+- /$360Section/**
+- /pagefile.sys
+- /swapfile.sys
+- /hiberfil.sys
+- /DumpStack.log*
+
+# 5. Exclude heavy reinstallable runtimes, package managers & virtualenvs
+- **/.cache/**
+- **/node_modules/**
+- **/.venv/**
+- **/venv/**
+- **/subtitle-env/**
+- **/__pycache__/**
+- **/*.pyc
+- **/*.pyo
+- **/.npm/**
+- **/.nvm/**
+- **/.gradle/**
+- **/.m2/repository/**
+- **/.dotnet/**
+- **/.rustup/**
+- **/.cargo/registry/**
+- **/snap/**
+- **/flatpak/**
+- flatpak/**
+- /.local/bin/agy*
+
+# 6. Exclude regenerable compiler/IDE build outputs & APK decompile working trees
+- **/bin/Debug/**
+- **/obj/Debug/**
+- **/bin/Release/**
+- **/obj/Release/**
+- **/.vs/**
+- **/decompiled/apktool/smali*/**
+- **/working_copy/smali*/**
+- **/apk_decompiled/smali*/**
+
+# 7. Exclude browser & Electron caches (while keeping Bookmarks/History/configs)
+- **/AppData/Local/Temp/**
+- **/AppData/Local/Packages/**
+- **/AppData/Local/Microsoft/Windows/**
+- **/Cache/**
+- **/Code Cache/**
+- **/GPUCache/**
+- **/ShaderCache/**
+- **/DawnCache/**
+- **/Service Worker/CacheStorage/**
+- **/Crashpad/**

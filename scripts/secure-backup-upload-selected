@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# ==============================================================================
+# Helper executed in a terminal window for Nautilus "Upload to Secure Backup"
+# Supports uploading selected files/folders (including secret files) or
+# running Complete PC Backup.
+# ==============================================================================
+
+set -u
+
+BACKUP_SCRIPT="$HOME/secure-backup/backup-complete-pc.sh"
+
+if [ ! -x "$BACKUP_SCRIPT" ]; then
+    chmod +x "$BACKUP_SCRIPT" 2>/dev/null || true
+fi
+
+if [ "$#" -eq 0 ]; then
+    "$BACKUP_SCRIPT" --pick
+else
+    "$BACKUP_SCRIPT" "$@"
+fi
+
+STATUS=$?
+echo
+if [ $STATUS -eq 0 ]; then
+    echo "✅ Backup/Upload task completed successfully."
+else
+    echo "⚠️ Backup/Upload task finished with errors (exit code $STATUS)."
+fi
+read -rp "Press Enter to close this window..."
+exit $STATUS

@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+# ==============================================================================
+# Nautilus Script: Upload to Secure Backup
+# Works both via Right-Click -> Scripts -> Upload to Secure Backup
+# AND when tapped/executed directly in Files (Nautilus).
+# ==============================================================================
+
+set -u
+
+HELPER="$HOME/.local/bin/secure-backup-upload-selected"
+SCRIPTS_DIR="$HOME/.local/share/nautilus/scripts"
+
+SELECTED=()
+
+# 1. Collect paths from NAUTILUS_SCRIPT_SELECTED_FILE_PATHS (if any)
+if [ -n "${NAUTILUS_SCRIPT_SELECTED_FILE_PATHS:-}" ]; then
+    while IFS= read -r line; do
+        [ -z "$line" ] && continue
+        # Ignore if the user clicked the Nautilus script file itself inside scripts dir
+        case "$line" in
+            "$SCRIPTS_DIR"/*) continue ;;
+        esac
+        if [ -e "$line" ]; then
+            SELECTED+=("$line")
+        fi
+    done <<< "$NAUTILUS_SCRIPT_SELECTED_FILE_PATHS"
+fi
+
+# 2. Also accept command-line arguments if passed directly
+if [ "${#SELECTED[@]}" -eq 0 ] && [ "$#" -gt 0 ]; then
+    for arg in "$@"; do
+        [ -z "$arg" ] && continue
+        case "$arg" in
+            "$SCRIPTS_DIR"/*) continue ;;
+        esac
+        if [ -e "$arg" ]; then
+            SELECTED+=("$arg")
+        fi
+    done
+fi
+
+# 3. If no files were pre-selected (e.g. user tapped the script directly),
+#    ask via Zenity BEFORE opening the terminal so the UX is clean and instant.
+RUN_MODE="selected"
+if [ "${#SELECTED[@]}" -eq 0 ] && command -v zenity >/dev/null 2>&1; then
+    CHOICE=$(zenity --list --radiolist \
+        --title="Secure Backup" \
+        --text="Choose an action:" \
+        --column="Select" --column="Mode" --column="Action" \
+        TRUE "files" "Upload New File(s) (including secret files)" \
+        FALSE "folder" "Upload a Folder (including secret files)" \
+        FALSE "pc" "Backup Complete PC (Ubuntu + Windows + Secret Files)" \
+        --width=560 --height=280 2>/dev/null || true)
+
+    case "$CHOICE" in
+        files)
+            while IFS= read -r f; do
+                [ -n "$f" ] && SELECTED+=("$f")
+            done < <(zenity --file-selection --multiple --separator=$'\n' --title="Select File(s) to Upload to Secure Backup" 2>/dev/null || true)
+            [ "${#SELECTED[@]}" -eq 0 ] && exit 0
+            ;;
+        folder)
+            PICKED_DIR=$(zenity --file-selection --directory --title="Select Folder to Upload to Secure Backup" 2>/dev/null || true)
+            [ -z "$PICKED_DIR" ] && exit 0
+            SELECTED+=("$PICKED_DIR")
+            ;;
+        pc)
+            RUN_MODE="full"
+            ;;
+        *)
+            exit 0
+            ;;
+    esac
+fi
+
+# 4. Launch terminal window to run the upload and display live progress
+launch_in_terminal() {
+    if command -v ptyxis >/dev/null 2>&1; then
+        ptyxis --new-window -- "$@"
+    elif command -v gnome-terminal >/dev/null 2>&1; then
+        gnome-terminal -- "$@"
+    elif command -v kgx >/dev/null 2>&1; then
+        kgx -- "$@"
+    elif command -v x-terminal-emulator >/dev/null 2>&1; then
+        x-terminal-emulator -e "$@"
+    elif command -v xterm >/dev/null 2>&1; then
+        xterm -e "$@"
+    else
+        "$@"
+    fi
+}
+
+if [ "$RUN_MODE" = "full" ]; then
+    launch_in_terminal "$HELPER" --full
+else
+    launch_in_terminal "$HELPER" "${SELECTED[@]}"
+fi

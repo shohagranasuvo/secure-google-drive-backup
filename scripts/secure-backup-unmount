@@ -1,0 +1,13 @@
+#!/bin/bash
+MOUNT="$HOME/SecureBackup"
+
+systemctl --user stop secure-backup-mount.service 2>/dev/null || true
+if mountpoint -q "$MOUNT"; then
+    fusermount3 -uz "$MOUNT" 2>/dev/null || true
+fi
+
+if ! mountpoint -q "$MOUNT"; then
+    notify-send "Secure Backup" "Disconnected." 2>/dev/null || true
+else
+    notify-send "Secure Backup" "Could not disconnect." 2>/dev/null || true
+fi

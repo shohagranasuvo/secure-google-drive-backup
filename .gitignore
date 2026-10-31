@@ -1,0 +1,19 @@
+# Private local machine configuration & logs (NEVER commit)
+config.local.sh
+*.private.md
+*.log
+*.log.*
+*.db
+*.db-journal
+*.lock
+.backup.lock
+.Rhistory
+.RData
+.env
+.env.*
+rclone.conf
+*credentials*
+*client_secret*
+*token.json*
+__pycache__/
+*.pyc

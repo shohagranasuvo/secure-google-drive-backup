@@ -1,0 +1,25 @@
+[Unit]
+Description=Secure Backup Rclone Mount (Read/Write Auto-Upload)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStartPre=-/usr/bin/fusermount3 -uz %h/SecureBackup
+ExecStartPre=/bin/mkdir -p %h/SecureBackup %h/.local/state/rclone %h/.cache/rclone-vfs
+ExecStart=/usr/bin/rclone mount securebackup: %h/SecureBackup \
+    --vfs-cache-mode writes \
+    --cache-dir %h/.cache/rclone-vfs \
+    --vfs-write-back 3s \
+    --vfs-cache-max-age 5m \
+    --vfs-cache-max-size 2G \
+    --dir-cache-time 1m \
+    --volname "Secure Backup" \
+    --log-level INFO \
+    --log-file %h/.local/state/rclone/secure-backup-mount.log
+ExecStop=/usr/bin/fusermount3 -uz %h/SecureBackup
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

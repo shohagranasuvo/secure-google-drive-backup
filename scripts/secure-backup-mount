@@ -1,0 +1,38 @@
+#!/bin/bash
+
+MOUNT="$HOME/SecureBackup"
+LOG="$HOME/.local/state/rclone/secure-backup-mount.log"
+CACHE_DIR="$HOME/.cache/rclone-vfs"
+
+mkdir -p "$MOUNT" "$(dirname "$LOG")" "$CACHE_DIR"
+
+if mountpoint -q "$MOUNT"; then
+    notify-send "Secure Backup" "Already connected (Read & Write enabled)." 2>/dev/null || true
+    exit 0
+fi
+
+# Start via systemd user service so it stays alive permanently and auto-mounts
+if systemctl --user daemon-reload >/dev/null 2>&1 && systemctl --user enable --now secure-backup-mount.service >/dev/null 2>&1; then
+    sleep 2
+else
+    fusermount3 -uz "$MOUNT" 2>/dev/null || true
+    rclone mount securebackup: "$MOUNT" \
+        --vfs-cache-mode writes \
+        --cache-dir "$CACHE_DIR" \
+        --vfs-write-back 3s \
+        --vfs-cache-max-age 5m \
+        --vfs-cache-max-size 2G \
+        --dir-cache-time 1m \
+        --volname "Secure Backup" \
+        --log-level INFO \
+        --log-file "$LOG" \
+        --daemon
+    sleep 3
+fi
+
+if mountpoint -q "$MOUNT"; then
+    notify-send "Secure Backup" "Connected (Read & Write enabled). Any file or folder you create or paste in ~/SecureBackup will auto-upload." 2>/dev/null || true
+else
+    notify-send "Secure Backup" "Could not connect. Check the mount log." 2>/dev/null || true
+    exit 1
+fi
