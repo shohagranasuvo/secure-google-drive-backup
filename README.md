@@ -2,6 +2,11 @@
 
 > **Zero-Knowledge, Client-Side Encrypted Full-PC Backup & Live Read/Write Cloud Drive for Linux (Ubuntu / Dual-Boot Windows) — with Nautilus Right-Click Sync, Systemd Auto-Mount, and AI Agent (MCP) Integration.**
 
+
+## Desktop backup picker
+
+![The Secure Backup dialog offering file and folder selection in dry-run mode](docs/screenshots/picker.png)
+
 ---
 
 ## Verify a small restore first
