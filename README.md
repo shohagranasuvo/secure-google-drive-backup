@@ -4,6 +4,12 @@
 
 ---
 
+## Verify a small restore first
+
+Use a disposable test folder with a few sample files. Preview the upload with the documented dry-run option, upload the sample, then copy it back from the encrypted remote into a separate local folder. Compare the restored files with the originals before expanding to a full backup.
+
+[Review the backup script](backup-complete-pc.sh) · [Open the example configuration](config.example.sh)
+
 ## 🛡️ Why This Exists: True Zero-Knowledge Security
 
 Standard cloud uploads expose your filenames, directory structure, documents, datasets, and source code to the cloud provider—and to anyone who compromises your cloud account.
